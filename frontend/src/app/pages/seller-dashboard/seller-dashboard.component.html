@@ -1,0 +1,61 @@
+<div class="dashboard-wrapper" *ngIf="dashboard">
+  <div class="dashboard-card">
+    <h2>Seller Dashboard</h2>
+
+    <p class="subtitle">Welcome back, {{ dashboard.store_name }}</p>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <h3>Products</h3>
+        <p class="stat-number">
+          {{ dashboard.products_count }}
+        </p>
+        <button class="dashboard-btn" routerLink="/seller-products">Manage Products</button>
+      </div>
+
+      <div class="stat-card">
+        <h3>Total Stock</h3>
+        <p class="stat-number">
+          {{ dashboard.total_stock }}
+        </p>
+      </div>
+
+      <div class="stat-card">
+        <h3>Out Of Stock</h3>
+        <p class="stat-number danger">
+          {{ dashboard.out_of_stock_products }}
+        </p>
+      </div>
+
+      <div class="stat-card" *ngIf="earnings">
+        <h3>Total Earnings</h3>
+
+        <p class="stat-number">{{ earnings.total_earnings }} EGP</p>
+
+        <button class="dashboard-btn" routerLink="/seller-earnings">View Earnings</button>
+      </div>
+
+      <div class="stat-card" *ngIf="wallet">
+        <h3>Wallet Balance</h3>
+
+        <p class="stat-number">{{ wallet.balance }} EGP</p>
+        <button class="dashboard-btn" routerLink="/seller-wallet">View Wallet</button>
+      </div>
+      <div class="stat-card">
+        <h3>Payout Requests</h3>
+
+        <p class="stat-number">
+          {{ payouts.length }}
+        </p>
+        <button routerLink="/seller-payouts">View Requests</button>
+      </div>
+      <div class="stat-card">
+        <h3>Payments</h3>
+
+        <p class="stat-number">View</p>
+
+        <button class="dashboard-btn" routerLink="/seller-payments">View Payments</button>
+      </div>
+    </div>
+  </div>
+</div>

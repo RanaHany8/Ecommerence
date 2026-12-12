@@ -1,0 +1,140 @@
+.profile-wrapper {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle at top, #f8fafc, #e2e8f0);
+}
+
+.profile-card {
+  width: 450px;
+  padding: 2rem;
+  background: rgba(255,255,255,0.7);
+  backdrop-filter: blur(15px);
+  border-radius: 25px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+  text-align: center;
+}
+
+.avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  margin: 0 auto 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+}
+
+.profile-card h2 {
+  color: #0f172a;
+}
+
+.profile-card p {
+  color: #64748b;
+}
+
+.edit-form {
+  margin-top: 1.2rem;
+}
+
+.input-group {
+  margin-bottom: 1rem;
+  text-align: left;
+}
+
+label {
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: #64748b;
+}
+
+input {
+  width: 100%;
+  padding: 0.9rem;
+  border-radius: 12px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+input:focus {
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+/* Not edit mode: keep inputs as display-only, no focus, no border */
+input[readonly] {
+  border: none;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  pointer-events: none; /* prevents focus/caret */
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.input-group {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.5rem 0;
+}
+
+button {
+  width: 100%;
+  padding: 1rem;
+  background: #6366f1;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 1rem;
+}
+
+button:hover {
+  background: #4f46e5;
+}
+
+.actions {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.actions button {
+  width: 100%;
+}
+
+.cancel-btn {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+.cancel-btn:hover {
+  background: #cbd5e1;
+}
+
+.success {
+  color: green;
+  margin-top: 10px;
+}
+
+.error {
+  color: red;
+  margin-top: 10px;
+}
+
+.back {
+  display: block;
+  margin-top: 1rem;
+  color: #6366f1;
+  font-weight: bold;
+  text-decoration: none;
+}
