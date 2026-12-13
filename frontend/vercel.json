@@ -1,5 +1,4 @@
 {
-  "outputDirectory": "dist/ecommerence-frontend",
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]
