@@ -54,42 +54,41 @@ class Command(BaseCommand):
     def _upload_to_cloudinary(self, img_source, public_id, fallback_url):
         lookup_by_id, lookup_by_basename, all_urls = self._load_cloudinary_lookup()
 
-        product_to_asset = {
+        if not hasattr(self, "_used_cloud_urls"):
+            self._used_cloud_urls = set()
+
+        # مطابقة مباشرة بالاسم الكامل للمنتج أولاً
+        exact_name_map = {
             "natural honey": "shopsphere/prod_867",
-            "honey": "shopsphere/prod_867",
             "herbal tea": "shopsphere/prod_866",
-            "tea": "shopsphere/prod_866",
             "chocolate box": "shopsphere/prod_865",
-            "chocolate": "shopsphere/prod_865",
             "olive oil": "shopsphere/prod_864",
             "arabica coffee": "shopsphere/prod_863",
-            "coffee": "shopsphere/prod_863",
         }
 
-        text_key = f"{img_source or ''} {public_id or ''}".lower()
-        for keyword, mapped_pid in product_to_asset.items():
-            if keyword in text_key and mapped_pid in lookup_by_id:
-                return lookup_by_id[mapped_pid]
+        clean_name = (img_source or "").strip().lower()
+        if clean_name in exact_name_map:
+            pid = exact_name_map[clean_name]
+            if pid in lookup_by_id:
+                url = lookup_by_id[pid]
+                self._used_cloud_urls.add(url)
+                return url
 
-        if isinstance(public_id, str) and public_id:
-            if public_id in lookup_by_id:
-                return lookup_by_id[public_id]
-            prefixed = public_id if "/" in public_id else f"shopsphere/{public_id}"
-            if prefixed in lookup_by_id:
-                return lookup_by_id[prefixed]
-            base = public_id.split("/")[-1]
-            if base in lookup_by_basename:
-                return lookup_by_basename[base]
-
-        # توزيع ثابت لكل منتج على صور Cloudinary الموجودة في cloudinary_assets.json
+        # توزيع ثابت لكل منتج على صور Cloudinary غير المستخدمة في cloudinary_assets.json
         if all_urls:
             seed_key = f"{img_source or ''}|{public_id or ''}|{fallback_url or ''}"
-            idx = int(hashlib.md5(seed_key.encode("utf-8")).hexdigest(), 16) % len(all_urls)
-            return all_urls[idx]
+            start_idx = int(hashlib.md5(seed_key.encode("utf-8")).hexdigest(), 16) % len(all_urls)
 
-        for candidate in (img_source, fallback_url):
-            if isinstance(candidate, str) and candidate.startswith(("http://", "https://")):
-                return candidate
+            for offset in range(len(all_urls)):
+                candidate_url = all_urls[(start_idx + offset) % len(all_urls)]
+                if candidate_url not in self._used_cloud_urls:
+                    self._used_cloud_urls.add(candidate_url)
+                    return candidate_url
+
+            return all_urls[start_idx]
+
+        if isinstance(fallback_url, str) and fallback_url.startswith(("http://", "https://")):
+            return fallback_url
 
         return None
     def handle(self, *args, **options):
