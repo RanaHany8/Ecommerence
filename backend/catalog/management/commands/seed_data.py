@@ -1,8 +1,9 @@
+import hashlib
 import json
 import time
 from decimal import Decimal
 from pathlib import Path
-
+#clean
 import cloudinary
 import cloudinary.uploader
 from django.conf import settings
@@ -10,8 +11,6 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils.text import slugify
 from catalog.models import Category, Product, ProductImage
-
-
 class Command(BaseCommand):
     help = "Seeds categories, products, and Cloudinary images into the database"
 
