@@ -6,9 +6,27 @@ from django.db import transaction
 from django.utils.text import slugify
 from catalog.models import Category, Product, ProductImage
 
-class Command(BaseCommand):
-    help = 'Seeds 50 products with direct image URLs into MySQL'
 
+class Command(BaseCommand):
+    help = "Seeds categories, products, and Cloudinary images into the database"
+
+    def _upload_to_cloudinary(self, img_source, public_id, fallback_url):
+        for source in (img_source, fallback_url):
+            if not source:
+                continue
+            try:
+                result = cloudinary.uploader.upload(
+                    source,
+                    public_id=public_id,
+                    overwrite=True,
+                    resource_type="image",
+                    format="jpg",
+                )
+                if result and result.get("secure_url"):
+                    return result["secure_url"]
+            except Exception:
+                continue
+        return None
     def handle(self, *args, **options):
         templates = {
             'electronics': [
@@ -88,7 +106,10 @@ class Command(BaseCommand):
         
         }
 
-        self.stdout.write(self.style.WARNING('🚀 Starting Seeding into MySQL with Direct URLs...'))
+
+        self.stdout.write(
+            self.style.WARNING("Starting Seeding with Cloudinary images...")
+        )
 
         with transaction.atomic():
             ProductImage.objects.all().delete()
@@ -96,39 +117,60 @@ class Command(BaseCommand):
             Category.objects.all().delete()
 
             total_count = 0
-            for slug, items in templates.items():
-                category = Category.objects.create(slug=slug, name=slug.capitalize())
-                self.stdout.write(self.style.MIGRATE_LABEL(f'\nProcessing Category: {category.name}'))
+            stamp = int(time.time())
 
-                for i, (name, img_url) in enumerate(items):
-                    product = Product.objects.create(
-                        category=category,
-                        name=name,
-                        slug=slugify(f"{name}-{int(time.time())}-{i}"),
-                        description=f"High-quality {name} for professional use.",
-                        price=Decimal('29.99') + Decimal(i * 12),
-                        stock=50,
-                        is_active=True
+            for slug, items in templates.items():
+                category = Category.objects.create(
+                    slug=slug,
+                    name=slug.replace("-", " ").title(),
+                )
+                self.stdout.write(
+                    self.style.MIGRATE_LABEL(f"\nProcessing Category: {category.name}")
+                )
+
+                for i, (name, img_url) in enumerate(items, start=1):
+                    product_data = {
+                        "category": category,
+                        "name": name,
+                        "slug": slugify(f"{name}-{stamp}-{slug}-{i}"),
+                        "description": f"High-quality {name} for everyday and professional use.",
+                        "price": Decimal("29.99") + Decimal(i * 12),
+                    }
+                    if hasattr(Product, "stock"):
+                        product_data["stock"] = 50
+                    if hasattr(Product, "is_active"):
+                        product_data["is_active"] = True
+
+                    product = Product.objects.create(**product_data)
+
+                    fallback_url = f"https://picsum.photos/seed/{product.id}/800/800"
+                    cloud_url = self._upload_to_cloudinary(
+                        img_source=img_url,
+                        public_id=f"shopsphere/prod_{product.id}",
+                        fallback_url=fallback_url,
                     )
 
-                    try:
-                        upload = cloudinary.uploader.upload(
-                            img_url,
-                            public_id=f'shopsphere/prod_{product.id}',
-                            overwrite=True
-                        )
-                        
+                    if cloud_url:
+                        if hasattr(Product, "image"):
+                            product.image = cloud_url
+                            product.save(update_fields=["image"])
+
                         ProductImage.objects.create(
-                            product=product, 
-                            image_url=upload.get('secure_url'), 
-                            is_primary=True
+                            product=product,
+                            image_url=cloud_url,
+                            is_primary=True,
                         )
                         total_count += 1
-                        self.stdout.write(f"   ✅ [{total_count}/50] Created: {name}")
-                        
-                    except Exception as e:
-                        self.stdout.write(self.style.ERROR(f"   ❌ Final Error for {name}: {str(e)}"))
+                        self.stdout.write(
+                            f"  ✅ [{total_count}] Created: {name}"
+                        )
+                    else:
+                        self.stdout.write(
+                            self.style.ERROR(f"  ❌ Failed image upload for: {name}")
+                        )
 
-                    time.sleep(0.5)
+                    time.sleep(0.3)
 
-        self.stdout.write(self.style.SUCCESS(f'\n🎉 Successfully seeded 50 products!'))
+        self.stdout.write(
+            self.style.SUCCESS(f"\n🎉 Successfully seeded {total_count} products!")
+        )
