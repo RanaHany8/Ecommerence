@@ -25,31 +25,16 @@ class Command(BaseCommand):
                 api_secret=api_secret,
                 secure=True,
             )
-
     def _upload_to_cloudinary(self, img_source, public_id, fallback_url):
-        self._ensure_cloudinary_configured()
-        for source in (img_source, fallback_url):
-            if not source:
-                continue
-            try:
-                result = cloudinary.uploader.upload(
-                    source,
-                    folder="shopsphere/products",
-                    public_id=public_id,
-                    overwrite=True,
-                    resource_type="image",
-                    format="jpg",
-                    timeout=15,
-                )
-                if result and result.get("secure_url"):
-                    return result["secure_url"]
-            except Exception as exc:
-                self.stderr.write(
-                    self.style.WARNING(
-                        f"  ⚠️ Source upload failed for {public_id} ({source[:60]}): {exc}"
-                    )
-                )
-                continue
+        cloud_name = getattr(settings, "CLOUDINARY_CLOUD_NAME", "") or "denxiy4ph"
+
+        for candidate in (img_source, fallback_url):
+            if isinstance(candidate, str) and candidate.startswith(("http://", "https://")):
+                return candidate
+
+        if public_id:
+            return f"https://res.cloudinary.com/{cloud_name}/image/upload/{public_id}"
+
         return None
     def handle(self, *args, **options):
         templates = {
