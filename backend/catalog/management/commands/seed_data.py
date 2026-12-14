@@ -247,8 +247,7 @@ class Command(BaseCommand):
         
         }
 
-
-        self.stdout.write(
+self.stdout.write(
             self.style.WARNING("Starting Seeding with Cloudinary images...")
         )
 
@@ -305,7 +304,7 @@ class Command(BaseCommand):
                         )
                         total_count += 1
                         self.stdout.write(
-                            f"  ✅ [{total_count}] Created: {name}"
+                            f"  ✅ [{total_count}] Created: {name} -> {cloud_url}"
                         )
                     else:
                         self.stdout.write(
