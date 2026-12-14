@@ -28,12 +28,19 @@ class Command(BaseCommand):
     def _upload_to_cloudinary(self, img_source, public_id, fallback_url):
         cloud_name = getattr(settings, "CLOUDINARY_CLOUD_NAME", "") or "denxiy4ph"
 
+        # لو img_source أو fallback_url أصلاً رابط من Cloudinary نرجعه مباشرة
+        for candidate in (img_source, fallback_url):
+            if isinstance(candidate, str) and "res.cloudinary.com" in candidate:
+                return candidate
+
+        # نبني رابط الصورة المرفوعة في Cloudinary من public_id
+        if public_id:
+            return f"https://res.cloudinary.com/{cloud_name}/image/upload/{public_id}"
+
+        # احتياطي فقط لو مفيش public_id
         for candidate in (img_source, fallback_url):
             if isinstance(candidate, str) and candidate.startswith(("http://", "https://")):
                 return candidate
-
-        if public_id:
-            return f"https://res.cloudinary.com/{cloud_name}/image/upload/{public_id}"
 
         return None
     def handle(self, *args, **options):
