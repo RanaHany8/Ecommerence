@@ -62,6 +62,11 @@ class Command(BaseCommand):
         return lookup_by_basename.get(base)
 
     def _upload_to_cloudinary(self, img_source, public_id, fallback_url, product_name=None, category_slug=None):
+        if isinstance(img_source, str) and img_source.startswith((
+            "http://", "https://", "data:image/"
+        )):
+            return img_source
+
         lookup_by_id, lookup_by_basename, all_urls = self._load_cloudinary_lookup()
 
         if not hasattr(self, "_used_cloud_urls"):
