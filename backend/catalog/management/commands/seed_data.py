@@ -57,13 +57,64 @@ class Command(BaseCommand):
         if not hasattr(self, "_used_cloud_urls"):
             self._used_cloud_urls = set()
 
-        # مطابقة مباشرة بالاسم الكامل للمنتج أولاً
         exact_name_map = {
-            "natural honey": "shopsphere/prod_867",
-            "herbal tea": "shopsphere/prod_866",
-            "chocolate box": "shopsphere/prod_865",
-            "olive oil": "shopsphere/prod_864",
-            "arabica coffee": "shopsphere/prod_863",
+            # Electronics
+            "sony wh-1000xm5": "shopsphere_json_2_sony-headphones",
+            "headphones": "shopsphere_json_2_sony-headphones",
+            "apple watch series 9": "shopsphere/products/electronics-smartwatch-pro-2-208",
+            "smartwatch": "shopsphere/products/electronics-smartwatch-pro-2-208",
+            "logitech g pro mouse": "shopsphere/products/electronics-gaming-mouse-pro-4-210",
+            "gaming mouse": "shopsphere/products/electronics-gaming-mouse-pro-4-210",
+            "mouse": "shopsphere/products/electronics-gaming-mouse-pro-4-210",
+
+            # Fashion
+            "leather jacket": "shopsphere/products/fashion-denim-jacket-pro-1-217",
+            "jacket": "shopsphere/products/fashion-denim-jacket-pro-1-217",
+            "slim fit jeans": "shopsphere_seed_321_levis-501-original-jeans",
+            "jeans": "shopsphere_seed_321_levis-501-original-jeans",
+            "nike air max": "shopsphere_json_3_nike-shoes",
+            "sneakers": "shopsphere_json_3_nike-shoes",
+            "white oxford shirt": "shopsphere/products/fashion-casual-shirt-pro-5-221",
+            "shirt": "shopsphere/products/fashion-casual-shirt-pro-5-221",
+            "accessories": "samples/ecommerce/accessories-bag",
+
+            # Furniture
+            "desk": "shopsphere/products/books-learning-desk-organizer-pro-3-259",
+            "ergonomic chair": "samples/chair-and-coffee-table",
+            "coffee table": "samples/chair-and-coffee-table",
+            "cupboard": "shopsphere_seed_83_furniture-storage-cabinet-pro-5",
+            "wardrobe": "shopsphere_seed_83_furniture-storage-cabinet-pro-5",
+
+            # Sports
+            "yoga mat pro": "shopsphere/products/sports-fitness-yoga-mat-pro-1-247",
+            "yoga mat": "shopsphere/products/sports-fitness-yoga-mat-pro-1-247",
+            "dumbbell set": "shopsphere_seed_91_sports-dumbbell-set-pro-3",
+            "dumbbells": "shopsphere_seed_91_sports-dumbbell-set-pro-3",
+            "running vest": "shopsphere/products/fashion-running-sneakers-pro-2-218",
+
+            # Beauty
+            "oil diffuser": "shopsphere/products/beauty-care-aroma-diffuser-pro-5-241",
+            "diffuser": "shopsphere/products/beauty-care-aroma-diffuser-pro-5-241",
+
+            # Toys
+            "lego set": "shopsphere_seed_341_lego-classic-bricks-set",
+            "lego": "shopsphere_seed_341_lego-classic-bricks-set",
+
+            # Automotive
+            "car vacuum": "shopsphere_seed_236_automotive-car-vacuum-pro-1",
+            "portable vacuum": "shopsphere_seed_236_automotive-car-vacuum-pro-1",
+            "dash camera": "shopsphere_seed_238_automotive-dash-camera-pro-3",
+            "dash cam": "shopsphere_seed_238_automotive-dash-camera-pro-3",
+
+            # Garden
+            "solar lights": "shopsphere_seed_357_outdoor-solar-lantern",
+            "watering can": "shopsphere_seed_250_garden-watering-can-pro-5",
+            "garden tool set": "shopsphere/products/garden-garden-hose-pro-1",
+
+            # Grocery
+            "olive oil": "shopsphere_seed_257_grocery-olive-oil-pro-2",
+            "herbal tea": "shopsphere_seed_259_grocery-tea-collection-pro-4",
+            "natural honey": "shopsphere_seed_363_organic-honey-500g",
         }
 
         clean_name = (img_source or "").strip().lower()
