@@ -1,9 +1,11 @@
+import json
+import time
+from decimal import Decimal
+from pathlib import Path
+
 import cloudinary
 import cloudinary.uploader
 from django.conf import settings
-import time
-from decimal import Decimal
-import cloudinary.uploader
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils.text import slugify
@@ -12,7 +14,6 @@ from catalog.models import Category, Product, ProductImage
 
 class Command(BaseCommand):
     help = "Seeds categories, products, and Cloudinary images into the database"
-
 
     def _ensure_cloudinary_configured(self):
         cloud_name = getattr(settings, "CLOUDINARY_CLOUD_NAME", "")
@@ -25,19 +26,42 @@ class Command(BaseCommand):
                 api_secret=api_secret,
                 secure=True,
             )
+
+    def _load_cloudinary_lookup(self):
+        if hasattr(self, "_cloud_lookup"):
+            return self._cloud_lookup
+
+        json_path = Path(__file__).resolve().parents[3] / "cloudinary_assets.json"
+        lookup_by_id = {}
+        lookup_by_basename = {}
+
+        if json_path.exists():
+            with open(json_path, "r", encoding="utf-8") as f:
+                items = json.load(f)
+            for entry in items:
+                pid = entry.get("public_id")
+                url = entry.get("secure_url")
+                if pid and url:
+                    lookup_by_id[pid] = url
+                    base = pid.split("/")[-1]
+                    lookup_by_basename.setdefault(base, url)
+
+        self._cloud_lookup = (lookup_by_id, lookup_by_basename)
+        return self._cloud_lookup
+
     def _upload_to_cloudinary(self, img_source, public_id, fallback_url):
-        cloud_name = getattr(settings, "CLOUDINARY_CLOUD_NAME", "") or "denxiy4ph"
+        lookup_by_id, lookup_by_basename = self._load_cloudinary_lookup()
 
-        # لو img_source أو fallback_url أصلاً رابط من Cloudinary نرجعه مباشرة
-        for candidate in (img_source, fallback_url):
-            if isinstance(candidate, str) and "res.cloudinary.com" in candidate:
-                return candidate
+        if isinstance(public_id, str) and public_id:
+            if public_id in lookup_by_id:
+                return lookup_by_id[public_id]
+            prefixed = public_id if "/" in public_id else f"shopsphere/{public_id}"
+            if prefixed in lookup_by_id:
+                return lookup_by_id[prefixed]
+            base = public_id.split("/")[-1]
+            if base in lookup_by_basename:
+                return lookup_by_basename[base]
 
-        # نبني رابط الصورة المرفوعة في Cloudinary من public_id
-        if public_id:
-            return f"https://res.cloudinary.com/{cloud_name}/image/upload/{public_id}"
-
-        # احتياطي فقط لو مفيش public_id
         for candidate in (img_source, fallback_url):
             if isinstance(candidate, str) and candidate.startswith(("http://", "https://")):
                 return candidate
