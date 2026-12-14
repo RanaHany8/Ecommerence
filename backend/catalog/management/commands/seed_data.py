@@ -3,14 +3,17 @@ import json
 import time
 from decimal import Decimal
 from pathlib import Path
-#clean
+
 import cloudinary
 import cloudinary.uploader
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils.text import slugify
+
 from catalog.models import Category, Product, ProductImage
+
+
 class Command(BaseCommand):
     help = "Seeds categories, products, and Cloudinary images into the database"
 
@@ -25,7 +28,6 @@ class Command(BaseCommand):
                 api_secret=api_secret,
                 secure=True,
             )
-
 
     def _load_cloudinary_lookup(self):
         if hasattr(self, "_cloud_lookup"):
@@ -51,7 +53,15 @@ class Command(BaseCommand):
         self._cloud_lookup = (lookup_by_id, lookup_by_basename, all_urls)
         return self._cloud_lookup
 
-    def _upload_to_cloudinary(self, img_source, public_id, fallback_url):
+    def _pick_from_lookup(self, pid, lookup_by_id, lookup_by_basename):
+        if not pid:
+            return None
+        if pid in lookup_by_id:
+            return lookup_by_id[pid]
+        base = pid.split("/")[-1]
+        return lookup_by_basename.get(base)
+
+    def _upload_to_cloudinary(self, img_source, public_id, fallback_url, product_name=None, category_slug=None):
         lookup_by_id, lookup_by_basename, all_urls = self._load_cloudinary_lookup()
 
         if not hasattr(self, "_used_cloud_urls"):
@@ -59,6 +69,8 @@ class Command(BaseCommand):
 
         exact_name_map = {
             # Electronics
+            "iphone 15 pro": "shopsphere/products/electronics-smartwatch-pro-2-208",
+            "macbook air m2": "shopsphere/products/electronics-gaming-mouse-pro-4-210",
             "sony wh-1000xm5": "shopsphere_json_2_sony-headphones",
             "headphones": "shopsphere_json_2_sony-headphones",
             "apple watch series 9": "shopsphere/products/electronics-smartwatch-pro-2-208",
@@ -80,6 +92,7 @@ class Command(BaseCommand):
 
             # Furniture
             "desk": "shopsphere/products/books-learning-desk-organizer-pro-3-259",
+            "office desk": "shopsphere/products/books-learning-desk-organizer-pro-3-259",
             "ergonomic chair": "samples/chair-and-coffee-table",
             "coffee table": "samples/chair-and-coffee-table",
             "cupboard": "shopsphere_seed_83_furniture-storage-cabinet-pro-5",
@@ -117,17 +130,30 @@ class Command(BaseCommand):
             "natural honey": "shopsphere_seed_363_organic-honey-500g",
         }
 
-        clean_name = (img_source or "").strip().lower()
+        clean_name = (product_name or "").strip().lower()
+        if not clean_name and isinstance(img_source, str) and not img_source.startswith(("http://", "https://", "data:")):
+            clean_name = img_source.strip().lower()
+
         if clean_name in exact_name_map:
-            pid = exact_name_map[clean_name]
-            if pid in lookup_by_id:
-                url = lookup_by_id[pid]
+            url = self._pick_from_lookup(exact_name_map[clean_name], lookup_by_id, lookup_by_basename)
+            if url:
                 self._used_cloud_urls.add(url)
                 return url
 
+        # محاولة مطابقة جزء من الاسم أو الفئة مع public_id في cloudinary_assets.json
+        search_terms = [w for w in clean_name.replace("-", " ").split() if len(w) > 2]
+        if category_slug:
+            search_terms.append(category_slug.replace("-", " ").lower())
+
+        for term in search_terms:
+            for pid, url in lookup_by_id.items():
+                if term in pid.lower() and url not in self._used_cloud_urls:
+                    self._used_cloud_urls.add(url)
+                    return url
+
         # توزيع ثابت لكل منتج على صور Cloudinary غير المستخدمة في cloudinary_assets.json
         if all_urls:
-            seed_key = f"{img_source or ''}|{public_id or ''}|{fallback_url or ''}"
+            seed_key = f"{clean_name}|{category_slug or ''}|{public_id or ''}|{fallback_url or ''}"
             start_idx = int(hashlib.md5(seed_key.encode("utf-8")).hexdigest(), 16) % len(all_urls)
 
             for offset in range(len(all_urls)):
@@ -263,6 +289,8 @@ class Command(BaseCommand):
                         img_source=img_url,
                         public_id=f"shopsphere/prod_{product.id}",
                         fallback_url=fallback_url,
+                        product_name=name,
+                        category_slug=slug,
                     )
 
                     if cloud_url:
