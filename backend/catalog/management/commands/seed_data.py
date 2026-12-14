@@ -1,3 +1,6 @@
+import cloudinary
+import cloudinary.uploader
+from django.conf import settings
 import time
 from decimal import Decimal
 import cloudinary.uploader
@@ -10,21 +13,42 @@ from catalog.models import Category, Product, ProductImage
 class Command(BaseCommand):
     help = "Seeds categories, products, and Cloudinary images into the database"
 
+
+    def _ensure_cloudinary_configured(self):
+        cloud_name = getattr(settings, "CLOUDINARY_CLOUD_NAME", "")
+        api_key = getattr(settings, "CLOUDINARY_API_KEY", "")
+        api_secret = getattr(settings, "CLOUDINARY_API_SECRET", "")
+        if cloud_name and api_key and api_secret:
+            cloudinary.config(
+                cloud_name=cloud_name,
+                api_key=api_key,
+                api_secret=api_secret,
+                secure=True,
+            )
+
     def _upload_to_cloudinary(self, img_source, public_id, fallback_url):
+        self._ensure_cloudinary_configured()
         for source in (img_source, fallback_url):
             if not source:
                 continue
             try:
                 result = cloudinary.uploader.upload(
                     source,
+                    folder="shopsphere/products",
                     public_id=public_id,
                     overwrite=True,
                     resource_type="image",
                     format="jpg",
+                    timeout=15,
                 )
                 if result and result.get("secure_url"):
                     return result["secure_url"]
-            except Exception:
+            except Exception as exc:
+                self.stderr.write(
+                    self.style.WARNING(
+                        f"  ⚠️ Source upload failed for {public_id} ({source[:60]}): {exc}"
+                    )
+                )
                 continue
         return None
     def handle(self, *args, **options):
