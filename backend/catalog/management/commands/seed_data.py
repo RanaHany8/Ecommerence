@@ -27,6 +27,7 @@ class Command(BaseCommand):
                 secure=True,
             )
 
+
     def _load_cloudinary_lookup(self):
         if hasattr(self, "_cloud_lookup"):
             return self._cloud_lookup
@@ -34,6 +35,7 @@ class Command(BaseCommand):
         json_path = Path(__file__).resolve().parents[3] / "cloudinary_assets.json"
         lookup_by_id = {}
         lookup_by_basename = {}
+        all_urls = []
 
         if json_path.exists():
             with open(json_path, "r", encoding="utf-8") as f:
@@ -45,12 +47,30 @@ class Command(BaseCommand):
                     lookup_by_id[pid] = url
                     base = pid.split("/")[-1]
                     lookup_by_basename.setdefault(base, url)
+                    all_urls.append(url)
 
-        self._cloud_lookup = (lookup_by_id, lookup_by_basename)
+        self._cloud_lookup = (lookup_by_id, lookup_by_basename, all_urls)
         return self._cloud_lookup
 
     def _upload_to_cloudinary(self, img_source, public_id, fallback_url):
-        lookup_by_id, lookup_by_basename = self._load_cloudinary_lookup()
+        lookup_by_id, lookup_by_basename, all_urls = self._load_cloudinary_lookup()
+
+        product_to_asset = {
+            "natural honey": "shopsphere/prod_867",
+            "honey": "shopsphere/prod_867",
+            "herbal tea": "shopsphere/prod_866",
+            "tea": "shopsphere/prod_866",
+            "chocolate box": "shopsphere/prod_865",
+            "chocolate": "shopsphere/prod_865",
+            "olive oil": "shopsphere/prod_864",
+            "arabica coffee": "shopsphere/prod_863",
+            "coffee": "shopsphere/prod_863",
+        }
+
+        text_key = f"{img_source or ''} {public_id or ''}".lower()
+        for keyword, mapped_pid in product_to_asset.items():
+            if keyword in text_key and mapped_pid in lookup_by_id:
+                return lookup_by_id[mapped_pid]
 
         if isinstance(public_id, str) and public_id:
             if public_id in lookup_by_id:
@@ -61,6 +81,12 @@ class Command(BaseCommand):
             base = public_id.split("/")[-1]
             if base in lookup_by_basename:
                 return lookup_by_basename[base]
+
+        # توزيع ثابت لكل منتج على صور Cloudinary الموجودة في cloudinary_assets.json
+        if all_urls:
+            seed_key = f"{img_source or ''}|{public_id or ''}|{fallback_url or ''}"
+            idx = int(hashlib.md5(seed_key.encode("utf-8")).hexdigest(), 16) % len(all_urls)
+            return all_urls[idx]
 
         for candidate in (img_source, fallback_url):
             if isinstance(candidate, str) and candidate.startswith(("http://", "https://")):
