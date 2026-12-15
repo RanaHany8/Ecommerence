@@ -252,72 +252,72 @@ class Command(BaseCommand):
         
         }
 
-self.stdout.write(
-            self.style.WARNING("Starting Seeding with Cloudinary images...")
-        )
-
-        with transaction.atomic():
-            ProductImage.objects.all().delete()
-            Product.objects.all().delete()
-            Category.objects.all().delete()
-
-            total_count = 0
-            stamp = int(time.time())
-
-            for slug, items in templates.items():
-                category = Category.objects.create(
-                    slug=slug,
-                    name=slug.replace("-", " ").title(),
-                )
-                self.stdout.write(
-                    self.style.MIGRATE_LABEL(f"\nProcessing Category: {category.name}")
-                )
-
-                for i, (name, img_url) in enumerate(items, start=1):
-                    product_data = {
-                        "category": category,
-                        "name": name,
-                        "slug": slugify(f"{name}-{stamp}-{slug}-{i}"),
-                        "description": f"High-quality {name} for everyday and professional use.",
-                        "price": Decimal("29.99") + Decimal(i * 12),
-                    }
-                    if hasattr(Product, "stock"):
-                        product_data["stock"] = 50
-                    if hasattr(Product, "is_active"):
-                        product_data["is_active"] = True
-
-                    product = Product.objects.create(**product_data)
-
-                    fallback_url = f"https://picsum.photos/seed/{product.id}/800/800"
-                    cloud_url = self._upload_to_cloudinary(
-                        img_source=img_url,
-                        public_id=f"shopsphere/prod_{product.id}",
-                        fallback_url=fallback_url,
-                        product_name=name,
-                        category_slug=slug,
-                    )
-
-                    if cloud_url:
-                        if hasattr(Product, "image"):
-                            product.image = cloud_url
-                            product.save(update_fields=["image"])
-
-                        ProductImage.objects.create(
-                            product=product,
-                            image_url=cloud_url,
-                            is_primary=True,
-                        )
-                        total_count += 1
-                        self.stdout.write(
-                            f"  ✅ [{total_count}] Created: {name} -> {cloud_url}"
-                        )
-                    else:
-                        self.stdout.write(
-                            self.style.ERROR(f"  ❌ Failed image upload for: {name}")
-                        )
-
-                    time.sleep(0.3)
-
         self.stdout.write(
-            self.style.SUCCESS(f"\n🎉 Successfully seeded {total_count} products!")
-        )
+                    self.style.WARNING("Starting Seeding with Cloudinary images...")
+                )
+
+                with transaction.atomic():
+                    ProductImage.objects.all().delete()
+                    Product.objects.all().delete()
+                    Category.objects.all().delete()
+
+                    total_count = 0
+                    stamp = int(time.time())
+
+                    for slug, items in templates.items():
+                        category = Category.objects.create(
+                            slug=slug,
+                            name=slug.replace("-", " ").title(),
+                        )
+                        self.stdout.write(
+                            self.style.MIGRATE_LABEL(f"\nProcessing Category: {category.name}")
+                        )
+
+                        for i, (name, img_url) in enumerate(items, start=1):
+                            product_data = {
+                                "category": category,
+                                "name": name,
+                                "slug": slugify(f"{name}-{stamp}-{slug}-{i}"),
+                                "description": f"High-quality {name} for everyday and professional use.",
+                                "price": Decimal("29.99") + Decimal(i * 12),
+                            }
+                            if hasattr(Product, "stock"):
+                                product_data["stock"] = 50
+                            if hasattr(Product, "is_active"):
+                                product_data["is_active"] = True
+
+                            product = Product.objects.create(**product_data)
+
+                            fallback_url = f"https://picsum.photos/seed/{product.id}/800/800"
+                            cloud_url = self._upload_to_cloudinary(
+                                img_source=img_url,
+                                public_id=f"shopsphere/prod_{product.id}",
+                                fallback_url=fallback_url,
+                                product_name=name,
+                                category_slug=slug,
+                            )
+
+                            if cloud_url:
+                                if hasattr(Product, "image"):
+                                    product.image = cloud_url
+                                    product.save(update_fields=["image"])
+
+                                ProductImage.objects.create(
+                                    product=product,
+                                    image_url=cloud_url,
+                                    is_primary=True,
+                                )
+                                total_count += 1
+                                self.stdout.write(
+                                    f"  ✅ [{total_count}] Created: {name} -> {cloud_url}"
+                                )
+                            else:
+                                self.stdout.write(
+                                    self.style.ERROR(f"  ❌ Failed image upload for: {name}")
+                                )
+
+                            time.sleep(0.3)
+
+                self.stdout.write(
+                    self.style.SUCCESS(f"\n🎉 Successfully seeded {total_count} products!")
+                )
