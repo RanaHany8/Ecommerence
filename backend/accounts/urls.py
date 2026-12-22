@@ -4,7 +4,6 @@ from .views import (
     ProfileView,
     BecomeSellerView,
     RegisterView,
-    ResendActivationView,
     activate_account,
     SellerDashboardView,
     SellerProfileView,
@@ -16,7 +15,6 @@ from .views import (
 
 urlpatterns = [
     path("register/", RegisterView.as_view()),
-    path("resend-activation/", ResendActivationView.as_view()),
     path("login/", LoginView.as_view()),
     path("profile/", ProfileView.as_view()),
     path("become-seller/", BecomeSellerView.as_view()),

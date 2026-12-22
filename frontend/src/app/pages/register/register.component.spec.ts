@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { NgForm } from '@angular/forms';
 import { of, throwError } from 'rxjs';
 
@@ -12,16 +13,17 @@ describe('RegisterComponent', () => {
   let store: jasmine.SpyObj<StoreService>;
 
   beforeEach(async () => {
-    store = jasmine.createSpyObj<StoreService>('StoreService', ['register', 'resendActivation']);
-    store.register.and.returnValue(of({ message: 'Account created.' }));
-    store.resendActivation.and.returnValue(of({ message: 'Check your email.' }));
+    store = jasmine.createSpyObj<StoreService>('StoreService', ['register']);
+    store.register.and.returnValue(of({ message: 'Account created successfully. You can log in now.' }));
 
     await TestBed.configureTestingModule({
       imports: [RegisterComponent],
-      providers: [{ provide: StoreService, useValue: store }],
-    })
-    .compileComponents();
-    
+      providers: [
+        { provide: StoreService, useValue: store },
+        { provide: Router, useValue: { navigateByUrl: jasmine.createSpy('navigateByUrl') } },
+      ],
+    }).compileComponents();
+
     fixture = TestBed.createComponent(RegisterComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -65,7 +67,6 @@ describe('RegisterComponent', () => {
 
     component.register({ invalid: false } as NgForm);
 
-    expect(component.error).toContain('API is running');
-    expect(component.error).toContain('CORS');
+    expect(component.error).toContain('Could not reach');
   });
 });

@@ -3,7 +3,6 @@ import logging
 from django.contrib.auth import authenticate, get_user_model
 from django.db import DatabaseError, IntegrityError, transaction
 from rest_framework.exceptions import APIException
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -25,11 +24,7 @@ from .tokens import account_activation_token
 from .emails import send_activation_email
 from .models import Seller, Payout
 from catalog.models import Product
-from .serializers import (
-    SellerDashboardSerializer,
-    PayoutSerializer,
-    ResendActivationSerializer,
-)
+from .serializers import SellerDashboardSerializer, PayoutSerializer
 from decimal import Decimal
 
 User = get_user_model()
@@ -40,25 +35,25 @@ class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
 
     def create(self, request, *args, **kwargs):
-        user = None
         try:
             serializer = self.get_serializer(data=request.data)
             serializer.is_valid(raise_exception=True)
 
             with transaction.atomic():
                 user = serializer.save()
-                user.is_active = False
+                user.is_active = True
                 user.save(update_fields=["is_active"])
 
-            email_sent = send_activation_email(user)
-            if email_sent:
-                detail = "Account created. Check your email to activate it."
-            else:
-                detail = (
-                    "Account created but activation email delivery failed. "
-                    "Use Resend activation email to try again later."
-                )
-            return Response({"message": detail}, status=status.HTTP_201_CREATED)
+            # Email is optional: SMTP problems must never block account creation/login.
+            try:
+                send_activation_email(user)
+            except Exception:
+                logger.exception("Non-blocking activation email failure for user id %s", user.pk)
+
+            return Response(
+                {"message": "Account created successfully. You can log in now."},
+                status=status.HTTP_201_CREATED,
+            )
         except APIException:
             raise
         except IntegrityError:
@@ -79,28 +74,6 @@ class RegisterView(generics.CreateAPIView):
                 {"detail": "We couldn't complete registration because of a server error. Please try again later."},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
-
-
-class ResendActivationView(generics.GenericAPIView):
-    serializer_class = ResendActivationSerializer
-    permission_classes = [permissions.AllowAny]
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "resend_activation"
-
-    def post(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        email = serializer.validated_data["email"]
-        user = User.objects.filter(email__iexact=email, is_active=False).first()
-
-        if user:
-            send_activation_email(user)
-
-        # Avoid revealing whether the address is registered or active.
-        return Response(
-            {"message": "If an inactive account uses that email, an activation link will be sent."},
-            status=status.HTTP_200_OK,
-        )
 
 
 class LoginView(APIView):

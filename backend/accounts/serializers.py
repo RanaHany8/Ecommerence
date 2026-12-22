@@ -50,10 +50,6 @@ class RegisterSerializer(serializers.ModelSerializer):
         )
 
 
-class ResendActivationSerializer(serializers.Serializer):
-    email = serializers.EmailField()
-
-
 class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:

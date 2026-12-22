@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgForm, FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { StoreService } from '../../services/store.service';
 
 @Component({
@@ -25,17 +25,16 @@ export class RegisterComponent {
   };
 
   loading = false;
-  resendingActivation = false;
   submitted = false;
   error = '';
-  resendError = '';
   usernameError = '';
   emailError = '';
   passwordError = '';
   success = '';
 
   constructor(
-    private readonly store: StoreService
+    private readonly store: StoreService,
+    private readonly router: Router
   ) {}
 
   get passwordsDoNotMatch(): boolean {
@@ -74,6 +73,7 @@ export class RegisterComponent {
         next: (response) => {
           this.success = response.message;
           this.loading = false;
+          this.router.navigateByUrl('/login');
         },
         error: (err: HttpErrorResponse) => {
           this.loading = false;
@@ -90,25 +90,6 @@ export class RegisterComponent {
           }
         },
       });
-  }
-
-  resendActivation(): void {
-    this.resendError = '';
-    this.success = '';
-    this.resendingActivation = true;
-
-    this.store.resendActivation(this.model.email).subscribe({
-      next: (response) => {
-        this.success = response.message;
-        this.resendingActivation = false;
-      },
-      error: (err: HttpErrorResponse) => {
-        const body = this.asErrorObject(err.error);
-        this.resendError = this.messagesFor(body['email']).join(' ')
-          || this.getRequestErrorMessage(err, body);
-        this.resendingActivation = false;
-      },
-    });
   }
 
   private asErrorObject(value: unknown): Record<string, unknown> {
@@ -137,13 +118,13 @@ export class RegisterComponent {
     }
 
     if (response.status === 0) {
-      return 'Could not reach the registration service. Check that the API is running, its URL is correct, and CORS allows this site.';
+      return 'Could not reach the registration service. Check that the API is running and that its URL is correct.';
     }
     if (response.status === 404) {
-      return 'The registration endpoint was not found. Check the configured API URL and backend route.';
+      return 'The registration endpoint was not found.';
     }
     if (response.status >= 500) {
-      return 'The registration service encountered a server error. Please try again later or contact support.';
+      return 'The registration service encountered a server error. Please try again later.';
     }
     return `Registration was rejected (HTTP ${response.status}). Review the form details and try again.`;
   }

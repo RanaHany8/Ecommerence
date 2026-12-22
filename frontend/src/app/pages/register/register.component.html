@@ -84,24 +84,15 @@
           required
           (blur)="confirmPassword.control.markAsTouched()"
         />
-        <p class="input-error" *ngIf="(confirmPassword.touched || submitted)">
+        <p class="input-error" *ngIf="confirmPassword.touched || submitted">
           <span *ngIf="confirmPassword.errors?.required">Confirm Password is required.</span>
           <span *ngIf="!confirmPassword.errors && passwordsDoNotMatch">Passwords must match.</span>
         </p>
       </div>
 
       <!-- Error -->
-      <p *ngIf="error" class="error">{{ error }}</p>
+      <p *ngIf="error" class="error" role="alert">{{ error }}</p>
       <p *ngIf="success" class="success" role="status">{{ success }}</p>
-      <p *ngIf="resendError" class="error" role="alert">{{ resendError }}</p>
-      <small>Already registered but didn't receive the activation email? You can request another one.</small>
-      <button
-        type="button"
-        (click)="resendActivation()"
-        [disabled]="resendingActivation || email.invalid || !model.email"
-      >
-        {{ resendingActivation ? 'Sending...' : 'Resend activation email' }}
-      </button>
 
       <!-- Button -->
       <button type="submit" [disabled]="form.invalid || usernameHasInvalidCharacters || passwordsDoNotMatch || loading">
