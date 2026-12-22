@@ -100,3 +100,56 @@ class RegistrationTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("already exists", response.data["detail"])
+
+    def test_login_succeeds_for_registered_active_user(self):
+        user = User.objects.create_user(
+            username="login_customer",
+            email="login@example.com",
+            password="SecurePassword734!",
+            is_active=True,
+        )
+
+        response = self.client.post(
+            "/api/auth/login/",
+            {"email": "login@example.com", "password": "SecurePassword734!"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("access", response.data)
+        self.assertIn("refresh", response.data)
+        self.assertEqual(response.data["user"]["username"], user.username)
+
+    def test_login_recovers_legacy_inactive_account_after_valid_password(self):
+        user = User.objects.create_user(
+            username="legacy_customer",
+            email="legacy@example.com",
+            password="SecurePassword734!",
+            is_active=False,
+        )
+
+        response = self.client.post(
+            "/api/auth/login/",
+            {"email": "legacy@example.com", "password": "SecurePassword734!"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.is_active)
+
+    def test_login_rejects_wrong_password(self):
+        User.objects.create_user(
+            username="wrong_password_customer",
+            email="wrong@example.com",
+            password="SecurePassword734!",
+            is_active=True,
+        )
+
+        response = self.client.post(
+            "/api/auth/login/",
+            {"email": "wrong@example.com", "password": "wrong-password"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 401)

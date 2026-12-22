@@ -210,10 +210,5 @@ FRONTEND_URL = os.getenv(
     'FRONTEND_URL', 'http://localhost:4200' if DEBUG else ''
 ).rstrip('/')
 
-REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
-    **REST_FRAMEWORK.get('DEFAULT_THROTTLE_RATES', {}),
-    'resend_activation': '3/hour',
-}
-
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', not DEBUG)

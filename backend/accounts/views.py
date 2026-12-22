@@ -88,10 +88,17 @@ class LoginView(APIView):
         if not user:
             return Response({"detail": "User not found."}, status=404)
 
+        if not user.check_password(password):
+            return Response({"detail": "Invalid credentials."}, status=401)
+
+        # Recover accounts created before activation became optional.
+        if not user.is_active:
+            user.is_active = True
+            user.save(update_fields=["is_active"])
+
         authenticated_user = authenticate(
             request, username=user.username, password=password
         )
-
         if not authenticated_user:
             return Response({"detail": "Invalid credentials."}, status=401)
 

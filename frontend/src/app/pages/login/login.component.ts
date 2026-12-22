@@ -37,7 +37,10 @@ export class LoginComponent {
     }
 
     this.loading = true;
-    this.auth.login(this.model).subscribe({
+    this.auth.login({
+      email: this.model.email.trim().toLowerCase(),
+      password: this.model.password,
+    }).subscribe({
       next: (res: any) => {
         localStorage.setItem('access_token', res.access);
         localStorage.setItem('refresh_token', res.refresh);
@@ -48,7 +51,17 @@ export class LoginComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.loading = false;
-        this.error = err.error?.detail || 'Login failed. Check your credentials and try again.';
+        if (err.status === 0) {
+          this.error = 'Could not reach the login service. Check that the backend is running.';
+        } else if (typeof err.error?.detail === 'string') {
+          this.error = err.error.detail;
+        } else if (err.status === 404) {
+          this.error = 'No account exists for this email address.';
+        } else if (err.status >= 500) {
+          this.error = 'The login service is temporarily unavailable. Please try again.';
+        } else {
+          this.error = 'Login failed. Check your email and password and try again.';
+        }
       },
     });
   }

@@ -51,7 +51,7 @@ Set these environment variables:
 | `DEFAULT_FROM_EMAIL` | Verified sender address; defaults to `EMAIL_HOST_USER` |
 | `FRONTEND_URL` | Public Angular URL used to construct activation links |
 
-Configure the SMTP host and credentials supported by the deployment provider; some hosts restrict outbound SMTP. The application preserves a newly created account as inactive if delivery fails, displays that state on registration, and provides a rate-limited **Resend activation email** action (`POST /api/auth/resend-activation/`). Local development defaults to Django's console email backend. On production, set `DEBUG=0` and configure the SMTP variables above; do not use the console backend for real users.
+Configure the SMTP host and credentials supported by the deployment provider. Activation email delivery is optional and never blocks registration: if SMTP fails, the account is still active and the user can log in immediately. Local development defaults to Django's console email backend. In production, set `DEBUG=0` and configure SMTP variables if activation emails are required.
 
 Deploy, then verify:
 
