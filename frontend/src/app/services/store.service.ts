@@ -54,7 +54,11 @@ export class StoreService {
   }
 
   register(data: { username: string; email: string; password: string }) {
-    return this.http.post(`${this.authApi}/register/`, data);
+    return this.http.post<{ message: string }>(`${this.authApi}/register/`, data);
+  }
+
+  resendActivation(email: string) {
+    return this.http.post<{ message: string }>(`${this.authApi}/resend-activation/`, { email });
   }
 
   login(data: { email: string; password: string }): Observable<LoginResponse> {

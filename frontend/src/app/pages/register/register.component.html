@@ -92,6 +92,16 @@
 
       <!-- Error -->
       <p *ngIf="error" class="error">{{ error }}</p>
+      <p *ngIf="success" class="success" role="status">{{ success }}</p>
+      <p *ngIf="resendError" class="error" role="alert">{{ resendError }}</p>
+      <small>Already registered but didn't receive the activation email? You can request another one.</small>
+      <button
+        type="button"
+        (click)="resendActivation()"
+        [disabled]="resendingActivation || email.invalid || !model.email"
+      >
+        {{ resendingActivation ? 'Sending...' : 'Resend activation email' }}
+      </button>
 
       <!-- Button -->
       <button type="submit" [disabled]="form.invalid || usernameHasInvalidCharacters || passwordsDoNotMatch || loading">

@@ -3,6 +3,7 @@ import logging
 from django.contrib.auth import authenticate, get_user_model
 from django.db import DatabaseError, IntegrityError, transaction
 from rest_framework.exceptions import APIException
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -19,14 +20,16 @@ from .serializers import (
     SellerEarningsSerializer,
     PaymentSerializer,
 )
-from django.core.mail import EmailMultiAlternatives
-from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
-from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_decode
 from .tokens import account_activation_token
-from .emails import activation_email_html, activation_email_plain
+from .emails import send_activation_email
 from .models import Seller, Payout
 from catalog.models import Product
-from .serializers import SellerDashboardSerializer, PayoutSerializer
+from .serializers import (
+    SellerDashboardSerializer,
+    PayoutSerializer,
+    ResendActivationSerializer,
+)
 from decimal import Decimal
 
 User = get_user_model()
@@ -47,37 +50,15 @@ class RegisterView(generics.CreateAPIView):
                 user.is_active = False
                 user.save(update_fields=["is_active"])
 
-            uid = urlsafe_base64_encode(force_bytes(user.pk))
-            token = account_activation_token.make_token(user)
-            activation_link = f"http://localhost:4200/activate/{uid}/{token}"
-            message = EmailMultiAlternatives(
-                subject="Activate your ShopSphere account",
-                body=activation_email_plain(activation_link),
-                from_email="shazahamdy011@gmail.com",
-                to=[user.email],
-            )
-            message.attach_alternative(
-                activation_email_html(activation_link, user.username),
-                "text/html",
-            )
-            try:
-                email_sent = message.send()
-            except Exception:
-                logger.exception("Activation email delivery failed during account registration")
-                self._delete_unactivated_user(user)
-                return Response(
-                    {"detail": "We couldn't send the activation email. Please try again later."},
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            email_sent = send_activation_email(user)
+            if email_sent:
+                detail = "Account created. Check your email to activate it."
+            else:
+                detail = (
+                    "Account created but activation email delivery failed. "
+                    "Use Resend activation email to try again later."
                 )
-
-            if not email_sent:
-                self._delete_unactivated_user(user)
-                return Response(
-                    {"detail": "We couldn't send the activation email. Please try again later."},
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                )
-
-            return Response({"message": "Check your email to activate your account"})
+            return Response({"message": detail}, status=status.HTTP_201_CREATED)
         except APIException:
             raise
         except IntegrityError:
@@ -88,27 +69,38 @@ class RegisterView(generics.CreateAPIView):
             )
         except DatabaseError:
             logger.exception("Database error during account registration")
-            self._delete_unactivated_user(user)
             return Response(
                 {"detail": "Registration is temporarily unavailable. Please try again later."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         except Exception:
             logger.exception("Unexpected error during account registration")
-            self._delete_unactivated_user(user)
             return Response(
                 {"detail": "We couldn't complete registration because of a server error. Please try again later."},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
-    @staticmethod
-    def _delete_unactivated_user(user):
-        if user is None or user.is_active:
-            return
-        try:
-            user.delete()
-        except Exception:
-            logger.exception("Could not remove incomplete inactive account after registration failure")
+
+class ResendActivationView(generics.GenericAPIView):
+    serializer_class = ResendActivationSerializer
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "resend_activation"
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"]
+        user = User.objects.filter(email__iexact=email, is_active=False).first()
+
+        if user:
+            send_activation_email(user)
+
+        # Avoid revealing whether the address is registered or active.
+        return Response(
+            {"message": "If an inactive account uses that email, an activation link will be sent."},
+            status=status.HTTP_200_OK,
+        )
 
 
 class LoginView(APIView):

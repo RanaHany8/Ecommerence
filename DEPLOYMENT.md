@@ -42,8 +42,16 @@ Set these environment variables:
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name, if using Cloudinary |
 | `CLOUDINARY_API_KEY` | Cloudinary API key, if using Cloudinary |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret, if using Cloudinary |
-| `EMAIL_HOST_USER` | Optional SMTP username |
-| `EMAIL_HOST_PASSWORD` | Optional SMTP app password |
+| `EMAIL_HOST` | SMTP server allowed by the hosting provider (for example, your email provider's SMTP host) |
+| `EMAIL_PORT` | SMTP port, commonly `587` for STARTTLS or `465` for SSL |
+| `EMAIL_USE_TLS` | `1` for STARTTLS; set `0` when using SSL |
+| `EMAIL_USE_SSL` | `1` for SSL; do not enable TLS at the same time |
+| `EMAIL_HOST_USER` | SMTP username / sender account |
+| `EMAIL_HOST_PASSWORD` | SMTP password or provider app password |
+| `DEFAULT_FROM_EMAIL` | Verified sender address; defaults to `EMAIL_HOST_USER` |
+| `FRONTEND_URL` | Public Angular URL used to construct activation links |
+
+Configure the SMTP host and credentials supported by the deployment provider; some hosts restrict outbound SMTP. The application preserves a newly created account as inactive if delivery fails, displays that state on registration, and provides a rate-limited **Resend activation email** action (`POST /api/auth/resend-activation/`). Local development defaults to Django's console email backend. On production, set `DEBUG=0` and configure the SMTP variables above; do not use the console backend for real users.
 
 Deploy, then verify:
 

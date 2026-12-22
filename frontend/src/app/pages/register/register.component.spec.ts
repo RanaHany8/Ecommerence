@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
 import { NgForm } from '@angular/forms';
 import { of, throwError } from 'rxjs';
 
@@ -13,15 +12,13 @@ describe('RegisterComponent', () => {
   let store: jasmine.SpyObj<StoreService>;
 
   beforeEach(async () => {
-    store = jasmine.createSpyObj<StoreService>('StoreService', ['register']);
-    store.register.and.returnValue(of({}));
+    store = jasmine.createSpyObj<StoreService>('StoreService', ['register', 'resendActivation']);
+    store.register.and.returnValue(of({ message: 'Account created.' }));
+    store.resendActivation.and.returnValue(of({ message: 'Check your email.' }));
 
     await TestBed.configureTestingModule({
       imports: [RegisterComponent],
-      providers: [
-        { provide: StoreService, useValue: store },
-        { provide: Router, useValue: { navigateByUrl: jasmine.createSpy('navigateByUrl') } },
-      ],
+      providers: [{ provide: StoreService, useValue: store }],
     })
     .compileComponents();
     

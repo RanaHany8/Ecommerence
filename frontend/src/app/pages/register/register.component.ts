@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgForm, FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { StoreService } from '../../services/store.service';
 
 @Component({
@@ -25,16 +25,17 @@ export class RegisterComponent {
   };
 
   loading = false;
+  resendingActivation = false;
   submitted = false;
   error = '';
+  resendError = '';
   usernameError = '';
   emailError = '';
   passwordError = '';
   success = '';
 
   constructor(
-    private readonly store: StoreService,
-    private readonly router: Router
+    private readonly store: StoreService
   ) {}
 
   get passwordsDoNotMatch(): boolean {
@@ -70,10 +71,9 @@ export class RegisterComponent {
         password: this.model.password,
       })
       .subscribe({
-        next: () => {
-          this.success = 'Account created successfully, please login.';
+        next: (response) => {
+          this.success = response.message;
           this.loading = false;
-          this.router.navigateByUrl('/login');
         },
         error: (err: HttpErrorResponse) => {
           this.loading = false;
@@ -90,6 +90,25 @@ export class RegisterComponent {
           }
         },
       });
+  }
+
+  resendActivation(): void {
+    this.resendError = '';
+    this.success = '';
+    this.resendingActivation = true;
+
+    this.store.resendActivation(this.model.email).subscribe({
+      next: (response) => {
+        this.success = response.message;
+        this.resendingActivation = false;
+      },
+      error: (err: HttpErrorResponse) => {
+        const body = this.asErrorObject(err.error);
+        this.resendError = this.messagesFor(body['email']).join(' ')
+          || this.getRequestErrorMessage(err, body);
+        this.resendingActivation = false;
+      },
+    });
   }
 
   private asErrorObject(value: unknown): Record<string, unknown> {

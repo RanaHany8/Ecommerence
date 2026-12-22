@@ -1,6 +1,42 @@
 """Transactional email bodies for accounts (HTML uses inline CSS for client support)."""
 
 from html import escape
+import logging
+
+from django.conf import settings
+from django.core.mail import EmailMultiAlternatives
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
+
+from .tokens import account_activation_token
+
+logger = logging.getLogger(__name__)
+
+
+def send_activation_email(user) -> bool:
+  """Send the activation link, returning False when the configured mailer fails."""
+  try:
+    if not settings.FRONTEND_URL:
+      raise ValueError("FRONTEND_URL must be configured before sending activation emails")
+
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = account_activation_token.make_token(user)
+    activation_url = f"{settings.FRONTEND_URL}/activate/{uid}/{token}"
+
+    message = EmailMultiAlternatives(
+      subject="Activate your ShopSphere account",
+      body=activation_email_plain(activation_url),
+      from_email=settings.DEFAULT_FROM_EMAIL,
+      to=[user.email],
+    )
+    message.attach_alternative(
+      activation_email_html(activation_url, user.username),
+      "text/html",
+    )
+    return bool(message.send())
+  except Exception:
+    logger.exception("Activation email delivery failed for user id %s", getattr(user, "pk", None))
+    return False
 
 
 def activation_email_plain(activation_url: str) -> str:
