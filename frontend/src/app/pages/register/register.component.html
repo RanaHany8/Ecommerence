@@ -22,13 +22,18 @@
           #username="ngModel"
           required
           minlength="3"
+          maxlength="150"
+          [pattern]="usernamePattern"
           (blur)="username.control.markAsTouched()"
         />
         <p class="input-error" *ngIf="(username.invalid && (username.touched || submitted)) || usernameError">
           <span *ngIf="username.errors?.required">Username is required.</span>
           <span *ngIf="username.errors?.minlength">Username must be at least 3 characters.</span>
+          <span *ngIf="username.errors?.maxlength">Username cannot exceed 150 characters.</span>
+          <span *ngIf="username.errors?.pattern">Use letters, numbers, and only these characters: &#64; . + - _</span>
           <span *ngIf="usernameError">{{ usernameError }}</span>
         </p>
+        <small>Use 3–150 characters. An email-like value here is treated as your username; enter your contact email below.</small>
       </div>
 
       <!-- Email -->
@@ -60,13 +65,12 @@
           #password="ngModel"
           required
           minlength="8"
-          pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{8,}"
           (blur)="password.control.markAsTouched()"
         />
-        <p class="input-error" *ngIf="password.invalid && (password.touched || submitted)">
+        <p class="input-error" *ngIf="(password.invalid && (password.touched || submitted)) || passwordError">
           <span *ngIf="password.errors?.required">Password is required.</span>
           <span *ngIf="password.errors?.minlength">Password must be at least 8 characters.</span>
-          <span *ngIf="password.errors?.pattern">Password must include at least one letter and one number.</span>
+          <span *ngIf="passwordError">{{ passwordError }}</span>
         </p>
       </div>
 

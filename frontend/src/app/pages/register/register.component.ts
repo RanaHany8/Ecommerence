@@ -13,6 +13,7 @@ import { StoreService } from '../../services/store.service';
   styleUrl: './register.component.css'
 })
 export class RegisterComponent {
+  readonly usernamePattern = /^[\p{L}\p{M}\p{N}_.@+-]+$/u;
 
   model = {
     username: '',
@@ -28,6 +29,7 @@ export class RegisterComponent {
   error = '';
   usernameError = '';
   emailError = '';
+  passwordError = '';
   success = '';
 
   constructor(
@@ -44,6 +46,7 @@ export class RegisterComponent {
     this.error = '';
     this.usernameError = '';
     this.emailError = '';
+    this.passwordError = '';
     this.success = '';
 
     if (form.invalid || this.passwordsDoNotMatch) {
@@ -65,24 +68,55 @@ export class RegisterComponent {
         },
         error: (err: HttpErrorResponse) => {
           this.loading = false;
-          const serverError = err.error || {};
+          const serverError = this.asErrorObject(err.error);
+          this.usernameError = this.messagesFor(serverError['username']).join(' ');
+          this.emailError = this.messagesFor(serverError['email']).join(' ');
+          this.passwordError = this.messagesFor(serverError['password']).join(' ');
 
-          if (serverError.username) {
-            this.usernameError = Array.isArray(serverError.username)
-              ? serverError.username[0]
-              : serverError.username;
-          }
-
-          if (serverError.email) {
-            this.emailError = Array.isArray(serverError.email)
-              ? serverError.email[0]
-              : serverError.email;
-          }
-
-          if (!this.usernameError && !this.emailError) {
-            this.error = serverError.detail || 'Registration failed. Please check your details and try again.';
+          const fieldErrors = this.usernameError || this.emailError || this.passwordError;
+          if (!fieldErrors) {
+            this.error = this.getRequestErrorMessage(err, serverError);
+          } else {
+            this.error = this.messagesFor(serverError['non_field_errors']).join(' ');
           }
         },
       });
+  }
+
+  private asErrorObject(value: unknown): Record<string, unknown> {
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
+      ? value as Record<string, unknown>
+      : {};
+  }
+
+  private messagesFor(value: unknown): string[] {
+    if (typeof value === 'string') {
+      return value.trim() ? [value] : [];
+    }
+    if (Array.isArray(value)) {
+      return value.flatMap((item) => this.messagesFor(item));
+    }
+    return [];
+  }
+
+  private getRequestErrorMessage(
+    response: HttpErrorResponse,
+    body: Record<string, unknown>
+  ): string {
+    const apiMessage = this.messagesFor(body['detail'] ?? body['message']).join(' ');
+    if (apiMessage) {
+      return apiMessage;
+    }
+
+    if (response.status === 0) {
+      return 'Could not reach the registration service. Check that the API is running, its URL is correct, and CORS allows this site.';
+    }
+    if (response.status === 404) {
+      return 'The registration endpoint was not found. Check the configured API URL and backend route.';
+    }
+    if (response.status >= 500) {
+      return 'The registration service encountered a server error. Please try again later or contact support.';
+    }
+    return `Registration was rejected (HTTP ${response.status}). Review the form details and try again.`;
   }
 }

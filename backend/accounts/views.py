@@ -55,7 +55,17 @@ class RegisterView(generics.CreateAPIView):
             activation_email_html(activation_link, user.username),
             "text/html",
         )
-        msg.send()
+        try:
+            email_sent = msg.send()
+        except Exception:
+            email_sent = 0
+
+        if not email_sent:
+            user.delete()
+            return Response(
+                {"detail": "We couldn't send the activation email. Please try again later."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
 
         return Response({"message": "Check your email to activate your account"})
 
