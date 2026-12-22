@@ -23,14 +23,13 @@
           required
           minlength="3"
           maxlength="150"
-          [pattern]="usernamePattern"
           (blur)="username.control.markAsTouched()"
         />
-        <p class="input-error" *ngIf="(username.invalid && (username.touched || submitted)) || usernameError">
+        <p class="input-error" *ngIf="(username.invalid && (username.touched || submitted)) || usernameHasInvalidCharacters || usernameError">
           <span *ngIf="username.errors?.required">Username is required.</span>
           <span *ngIf="username.errors?.minlength">Username must be at least 3 characters.</span>
           <span *ngIf="username.errors?.maxlength">Username cannot exceed 150 characters.</span>
-          <span *ngIf="username.errors?.pattern">Use letters, numbers, and only these characters: &#64; . + - _</span>
+          <span *ngIf="usernameHasInvalidCharacters">Use letters, numbers, and only these characters: &#64; . + - _</span>
           <span *ngIf="usernameError">{{ usernameError }}</span>
         </p>
         <small>Use 3–150 characters. An email-like value here is treated as your username; enter your contact email below.</small>
@@ -95,7 +94,7 @@
       <p *ngIf="error" class="error">{{ error }}</p>
 
       <!-- Button -->
-      <button type="submit" [disabled]="form.invalid || passwordsDoNotMatch || loading">
+      <button type="submit" [disabled]="form.invalid || usernameHasInvalidCharacters || passwordsDoNotMatch || loading">
         {{ loading ? 'Creating Account...' : 'Register' }}
       </button>
 

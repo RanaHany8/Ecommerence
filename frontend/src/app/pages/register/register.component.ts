@@ -13,7 +13,7 @@ import { StoreService } from '../../services/store.service';
   styleUrl: './register.component.css'
 })
 export class RegisterComponent {
-  readonly usernamePattern = /^[\p{L}\p{M}\p{N}_.@+-]+$/u;
+  private readonly usernameAllowedCharacters = /^[\p{L}\p{M}\p{N}_.@+-]+$/u;
 
   model = {
     username: '',
@@ -41,6 +41,10 @@ export class RegisterComponent {
     return this.model.password !== '' && this.model.confirmPassword !== '' && this.model.password !== this.model.confirmPassword;
   }
 
+  get usernameHasInvalidCharacters(): boolean {
+    return this.model.username !== '' && !this.usernameAllowedCharacters.test(this.model.username);
+  }
+
   register(form: NgForm) {
     this.submitted = true;
     this.error = '';
@@ -48,6 +52,11 @@ export class RegisterComponent {
     this.emailError = '';
     this.passwordError = '';
     this.success = '';
+
+    if (this.usernameHasInvalidCharacters) {
+      this.usernameError = 'Use letters, numbers, and only these characters: @ . + - _';
+      return;
+    }
 
     if (form.invalid || this.passwordsDoNotMatch) {
       return;

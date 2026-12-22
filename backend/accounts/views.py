@@ -1,4 +1,8 @@
+import logging
+
 from django.contrib.auth import authenticate, get_user_model
+from django.db import DatabaseError, IntegrityError, transaction
+from rest_framework.exceptions import APIException
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -26,48 +30,85 @@ from .serializers import SellerDashboardSerializer, PayoutSerializer
 from decimal import Decimal
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
 
     def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        user = serializer.save()
-        user.is_active = False
-        user.save()
-
-        uid = urlsafe_base64_encode(force_bytes(user.pk))
-        token = account_activation_token.make_token(user)
-
-        activation_link = f"http://localhost:4200/activate/{uid}/{token}"
-
-        subject = "Activate your ShopSphere account"
-        msg = EmailMultiAlternatives(
-            subject=subject,
-            body=activation_email_plain(activation_link),
-            from_email="shazahamdy011@gmail.com",
-            to=[user.email],
-        )
-        msg.attach_alternative(
-            activation_email_html(activation_link, user.username),
-            "text/html",
-        )
+        user = None
         try:
-            email_sent = msg.send()
-        except Exception:
-            email_sent = 0
+            serializer = self.get_serializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
 
-        if not email_sent:
-            user.delete()
+            with transaction.atomic():
+                user = serializer.save()
+                user.is_active = False
+                user.save(update_fields=["is_active"])
+
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = account_activation_token.make_token(user)
+            activation_link = f"http://localhost:4200/activate/{uid}/{token}"
+            message = EmailMultiAlternatives(
+                subject="Activate your ShopSphere account",
+                body=activation_email_plain(activation_link),
+                from_email="shazahamdy011@gmail.com",
+                to=[user.email],
+            )
+            message.attach_alternative(
+                activation_email_html(activation_link, user.username),
+                "text/html",
+            )
+            try:
+                email_sent = message.send()
+            except Exception:
+                logger.exception("Activation email delivery failed during account registration")
+                self._delete_unactivated_user(user)
+                return Response(
+                    {"detail": "We couldn't send the activation email. Please try again later."},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
+
+            if not email_sent:
+                self._delete_unactivated_user(user)
+                return Response(
+                    {"detail": "We couldn't send the activation email. Please try again later."},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
+
+            return Response({"message": "Check your email to activate your account"})
+        except APIException:
+            raise
+        except IntegrityError:
+            logger.info("Registration rejected due to a database uniqueness conflict")
             return Response(
-                {"detail": "We couldn't send the activation email. Please try again later."},
+                {"detail": "A user with this username or email already exists."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except DatabaseError:
+            logger.exception("Database error during account registration")
+            self._delete_unactivated_user(user)
+            return Response(
+                {"detail": "Registration is temporarily unavailable. Please try again later."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
+        except Exception:
+            logger.exception("Unexpected error during account registration")
+            self._delete_unactivated_user(user)
+            return Response(
+                {"detail": "We couldn't complete registration because of a server error. Please try again later."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
-        return Response({"message": "Check your email to activate your account"})
+    @staticmethod
+    def _delete_unactivated_user(user):
+        if user is None or user.is_active:
+            return
+        try:
+            user.delete()
+        except Exception:
+            logger.exception("Could not remove incomplete inactive account after registration failure")
 
 
 class LoginView(APIView):
